@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outreach assistant</title>
+<style>
+:root{--ink:#1d2433;--soft:#5b6478;--line:#dfe3ea;--bg:#f6f7f9;--card:#fff;--accent:#2f4bc4;--good:#176b45;--bad:#a3281f}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 22px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 auto 0 0}h2{font-size:18px;margin:0}h3{font-size:15px;margin:22px 0 8px}
+p{margin:0 0 8px}.soft{color:var(--soft)}
+button,.file{font:inherit;border:1px solid #b9c1d2;border-radius:7px;padding:7px 13px;background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,.file:focus-within,textarea:focus-visible{outline:3px solid #9fb0f3;outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#note{padding:10px 22px;background:#eef1fc;white-space:pre-line}#note:empty{display:none}
+main{display:grid;grid-template-columns:minmax(290px,390px) 1fr;gap:20px;padding:20px 22px;max-width:1260px;margin:0 auto}
+#leads{display:flex;flex-direction:column;gap:8px}
+.lead{text-align:left;display:grid;grid-template-columns:44px 1fr;gap:2px 10px;padding:11px 13px}
+.lead[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.score{grid-row:span 2;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;align-self:center}
+#detail{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;min-height:320px}
+.mail{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+dl{display:grid;grid-template-columns:150px 1fr;gap:7px 14px;margin:0}dt{color:var(--soft)}dd{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{width:100%;font:inherit;border:1px solid #b9c1d2;border-radius:7px;padding:8px 10px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+@media(max-width:800px){main{grid-template-columns:1fr}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<header><h1>Outreach assistant</h1><span id="mode" class="soft"></span>
+<button id="samples">Load sample leads</button><label class="file">Import CSV<input id="file" type="file" accept=".csv"></label>
+<button id="send" class="main">Send approved emails</button></header>
+<div id="note" role="status"></div>
+<main><div id="leads"></div><section id="detail"><p class="soft">Load leads, then choose one to see its emails and call script.</p></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const button=(text,fn,c)=>{const b=el("button",c,text);b.onclick=()=>fn().catch(e=>$("note").textContent=e.message);return b};
+const nice=s=>(s[0].toUpperCase()+s.slice(1)).replaceAll("_"," ");
+let leads=[],open=null;
+async function api(path,body){const o=body===undefined?{}:{method:"POST"};if(body instanceof FormData)o.body=body;else if(body){o.headers={"Content-Type":"application/json"};o.body=JSON.stringify(body)}const r=await fetch(path,o);if(!r.ok){const d=(await r.json().catch(()=>({}))).detail;throw new Error(typeof d==="string"?d:"Something went wrong. Please try again.")}return r.status===204?null:r.json()}
+async function refresh(){const s=await api("/api/state");leads=s.leads;$("mode").textContent=s.live?`Live: up to ${s.limit} emails a day`:"Practice mode: emails are saved, not sent";
+$("leads").replaceChildren(...leads.map(l=>{const b=el("button","lead");b.setAttribute("aria-pressed",l.id===open);b.append(el("span","score",l.score),el("strong","",l.company||l.email),el("span","soft",`${l.name||"No contact name"}, ${nice(l.status)}`));b.onclick=()=>show(l.id);return b}));if(open)await show(open,false)}
+async function show(id,mark=true){open=id;const l=leads.find(x=>x.id===id),d=await api("/api/leads/"+id),box=$("detail");
+if(mark)[...$("leads").children].forEach((b,i)=>b.setAttribute("aria-pressed",leads[i].id===id));
+box.replaceChildren(el("h2","",l.company||l.email),el("p","soft",[l.email,l.phone,[l.city,l.country].filter(Boolean).join(", ")].filter(Boolean).join("  |  ")),el("p","soft",`Score ${l.score}: ${l.reasons||"no match"}`));
+box.append(el("h3","","Emails"));if(!d.emails.length)box.append(el("p","soft","No email drafted, because the score is under 50."));
+for(const m of d.emails){const c=el("div","mail");c.append(el("strong","",m.subject),el("p","soft",`${m.step?"Follow-up "+m.step:"First email"}, ${nice(m.status)}, due ${new Date(m.due).toLocaleDateString()}`),el("pre","",m.body));if(m.status==="draft")c.append(button("Approve",async()=>{await api(`/api/emails/${m.id}/approve`,{});await refresh()},"main"));box.append(c)}
+box.append(el("h3","","Call script"),el("p",l.can_call?"good":"bad",l.call_note));const dl=el("dl");for(const s of d.script)dl.append(el("dt","",s.part),el("dd","",s.say));box.append(dl);
+if(l.phone&&l.status!=="opted_out"){const r=el("div","row");for(const o of ["no_answer","call_back","interested","not_interested","do_not_call"])r.append(button(nice(o),async()=>{await api(`/api/leads/${id}/call`,{outcome:o});await refresh()}));box.append(el("h3","","How did the call go?"),r)}
+if(d.calls.length)box.append(el("p","soft","Last call: "+nice(d.calls[0].outcome)));
+if(d.emails.some(m=>m.status==="sent")&&l.status==="contacted"){const t=el("textarea");t.rows=2;t.setAttribute("aria-label","Reply text");box.append(el("h3","","Did they reply?"),t);const r=el("div","row");r.append(button("Save reply",async()=>{if(!t.value.trim())return;const x=await api(`/api/leads/${id}/reply`,{text:t.value});$("note").textContent=x.status==="opted_out"?"They asked to stop. This contact is now blocked.":"Reply saved. Follow-ups are cancelled.";await refresh()}));box.append(r)}}
+function imported(r){$("note").textContent=[`Added ${r.added} leads and drafted ${r.drafted} emails.`,...r.skipped.map(s=>"Skipped "+s)].join("\n");return refresh()}
+$("samples").onclick=()=>api("/api/samples",{}).then(imported).catch(e=>$("note").textContent=e.message);
+$("file").onchange=async e=>{const b=new FormData();b.append("file",e.target.files[0]);e.target.value="";try{await imported(await api("/api/import",b))}catch(x){$("note").textContent=x.message}};
+$("send").onclick=async()=>{try{const r=await api("/api/send",{});$("note").textContent=`Sent ${r.sent}, failed ${r.failed}, blocked ${r.blocked}.`;await refresh()}catch(x){$("note").textContent=x.message}};
+refresh();
+</script>
+</body>
+</html>
