@@ -1,0 +1,11 @@
+# Everything here is made up. Copy this file and use your own details.
+sender_name = "Alex Morgan"
+sender_email = "alex@example.com"
+company = "Example Freight Tools"
+postal_address = "1 Example Street, Brisbane QLD 4000, Australia"
+offer = "We build a small tool that turns shipping emails into tracked orders, so nobody retypes them."
+proof = "It works with the inbox you already use."
+industries = ["import", "export", "freight", "logistics"]
+countries = ["Australia", "United Kingdom", "United States"]
+daily_limit = 25
+follow_up_days = [3, 7]

@@ -1,0 +1,9 @@
+email,name,company,industry,city,country,phone,website,timezone
+priya@harbourimports.example,Priya Shah,Harbour Imports,Import and export,Brisbane,Australia,+61 7 5550 0101,harbourimports.example,Australia/Brisbane
+tom@northquay.example,Tom Ellis,North Quay Freight,Freight forwarding,Liverpool,United Kingdom,+44 151 555 0102,northquay.example,Europe/London
+info@lakesidelogistics.example,,Lakeside Logistics,Logistics,Chicago,United States,+1 312 555 0103,lakesidelogistics.example,America/Chicago
+maria@solargoods.example,Maria Lopez,Solar Goods Export,Export,Madrid,Spain,,solargoods.example,Europe/Madrid
+dan@corkbakery.example,Dan Byrne,Cork Bakery,Bakery,Cork,Ireland,+353 21 555 0104,,Europe/Dublin
+noreply@portside.example,,Portside Trading,Import,Sydney,Australia,,,Australia/Sydney
+tom@northquay.example,Tom Ellis,North Quay Freight,Freight forwarding,Liverpool,United Kingdom,,,Europe/London
+not-an-email,Sam Reed,Reed Cargo,Logistics,Perth,Australia,,,Australia/Perth
